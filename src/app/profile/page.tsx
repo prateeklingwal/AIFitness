@@ -1,11 +1,9 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
-import { api } from "../../../convex/_generated/api";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ProfileHeader from "@/components/ProfileHeader";
 import NoFitnessPlan from "@/components/NoFitnessPlan";
+import { FitnessPlan, PLANS_STORAGE_KEY } from "@/lib/fitness";
 import CornerElements from "@/components/CornerElements";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,21 +16,23 @@ import {
 } from "@/components/ui/accordion";
 
 const ProfilePage = () => {
-  const { user } = useUser();
-  const userId = user?.id as string;
+  const [allPlans, setAllPlans] = useState<FitnessPlan[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
-  const allPlans = useQuery(api.plans.getUserPlans, { userId });
-  const [selectedPlanId, setSelectedPlanId] = useState<null | string>(null);
+  useEffect(() => {
+    const plans = JSON.parse(localStorage.getItem(PLANS_STORAGE_KEY) || "[]") as FitnessPlan[];
+    setAllPlans(plans);
+  }, []);
 
-  const activePlan = allPlans?.find((plan) => plan.isActive);
+  const activePlan = allPlans.find((plan) => plan.isActive);
 
   const currentPlan = selectedPlanId
-    ? allPlans?.find((plan) => plan._id === selectedPlanId)
+    ? allPlans.find((plan) => plan.id === selectedPlanId)
     : activePlan;
 
   return (
     <section className="relative z-10 pt-12 pb-32 flex-grow container mx-auto px-4">
-      <ProfileHeader user={user} />
+      <ProfileHeader />
 
       {allPlans && allPlans?.length > 0 ? (
         <div className="space-y-8">
@@ -52,10 +52,10 @@ const ProfilePage = () => {
             <div className="flex flex-wrap gap-2">
               {allPlans.map((plan) => (
                 <Button
-                  key={plan._id}
-                  onClick={() => setSelectedPlanId(plan._id)}
+                  key={plan.id}
+                  onClick={() => setSelectedPlanId(plan.id)}
                   className={`text-foreground border hover:text-white ${
-                    selectedPlanId === plan._id
+                    selectedPlanId === plan.id
                       ? "bg-primary/20 text-primary border-primary"
                       : "bg-transparent border-border hover:border-primary/50"
                   }`}
